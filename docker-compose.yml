@@ -1,0 +1,55 @@
+# version: "3.8"
+
+services:
+  api:
+    build:
+      context: ./bakery_store
+    networks:
+      - bot_network
+#    ports:
+#      - "8000:8000"
+    environment:
+      - DB_NAME=${DB_NAME}  # Загружаем из .env
+      - DB_USER=${DB_USER}  # Загружаем из .env
+      - DB_PASSWORD=${DB_PASSWORD}  # Загружаем из .env
+      - IMAGE_UPLOAD_PATH=${IMAGE_UPLOAD_PATH}  # Путь для изображений внутри контейнера
+    volumes:
+      - ./bakery_store:/bakery_store
+      - media_volume:/app/media
+    depends_on:
+      - database
+
+  telegram_bot:
+    build:
+      context: ./telegram_bot
+    networks:
+      - bot_network
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}  # Загружаем токен из .env
+      - IMAGE_UPLOAD_PATH=/data/images
+    volumes:
+      - ./telegram_bot:/bot
+      - media_volume:/app/media
+    depends_on:
+      - api
+
+  database:
+    image: postgres:13
+    networks:
+      - bot_network
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+networks:
+  bot_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  media_volume:
+    driver: local  # Общая директория для изображений
